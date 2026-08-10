@@ -112,10 +112,11 @@ export default defineConfig(() => {
                 vueTsc: true
             }),
             VitePWA({
-                filename: 'sw.js',
-                manifestFilename: 'manifest.json',
-                strategies: 'generateSW',
+                strategies: 'injectManifest',
+                srcDir: './',
+                filename: 'sw.ts',
                 injectRegister: false,
+                manifestFilename: 'manifest.json',
                 manifest: {
                     name: 'ezBookkeeping',
                     short_name: 'ezBookkeeping',
@@ -138,9 +139,22 @@ export default defineConfig(() => {
                             sizes: '512x512',
                             type: 'image/png'
                         }
-                    ]
+                    ],
+                    share_target: {
+                        action: './__share__image__',
+                        method: 'POST',
+                        enctype: 'multipart/form-data',
+                        params: {
+                            files: [
+                                {
+                                    'name': 'image',
+                                    'accept': ['image/*']
+                                }
+                            ]
+                        }
+                    }
                 },
-                workbox: {
+                injectManifest: {
                     globDirectory: 'dist/',
                     globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,gif,tiff,bmp,ttf,woff,woff2,svg,eot}'],
                     globIgnores: [
@@ -156,43 +170,7 @@ export default defineConfig(() => {
                         'css/*.css',
                         'js/*.js'
                     ],
-                    runtimeCaching: [
-                        {
-                            urlPattern: /.*\/(mobile|mobile\/|desktop|desktop\/)$/,
-                            handler: 'NetworkFirst'
-                        },
-                        {
-                            urlPattern: /.*\/(mobile|mobile\/)#!\//,
-                            handler: 'NetworkFirst'
-                        },
-                        {
-                            urlPattern: /.*\/(desktop|desktop\/)#\//,
-                            handler: 'NetworkFirst'
-                        },
-                        {
-                            urlPattern: /.*\/(index\.html|mobile\.html|desktop\.html)/,
-                            handler: 'NetworkFirst'
-                        },
-                        {
-                            urlPattern: /.*\/img\/desktop\/.*\.(png|jpg|jpeg|gif|tiff|bmp|svg)/,
-                            handler: 'StaleWhileRevalidate'
-                        },
-                        {
-                            urlPattern: /.*\/fonts\/.*\.(eot|ttf|svg|woff)/,
-                            handler: 'CacheFirst'
-                        },
-                        {
-                            urlPattern: /.*\/css\/.*\.css/,
-                            handler: 'CacheFirst'
-                        },
-                        {
-                            urlPattern: /.*\/js\/.*\.js/,
-                            handler: 'CacheFirst'
-                        }
-                    ],
-                    navigateFallback: '',
-                    skipWaiting: true,
-                    clientsClaim: true
+                    maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MB
                 }
             })
         ],
@@ -203,11 +181,12 @@ export default defineConfig(() => {
                 'firefox91',
                 'safari15.4'
             ],
+            minify: 'terser',
             outDir: BUILD_DIR,
             sourcemap: false,
             assetsInlineLimit: 0,
             emptyOutDir: true,
-            rollupOptions: {
+            rolldownOptions: {
                 input: {
                     index: resolve(SRC_DIR, 'index.html'),
                     desktop: resolve(SRC_DIR, 'desktop.html'),
@@ -235,36 +214,66 @@ export default defineConfig(() => {
                     },
                     chunkFileNames: 'js/[name]-[hash].js',
                     entryFileNames: 'js/[name]-[hash].js',
-                    manualChunks: id => {
-                        if (/[\\/]node_modules[\\/]leaflet[\\/]/i.test(id)) {
-                            return 'leaflet';
-                        } else if (/[\\/]node_modules[\\/](moment|moment-timezone)[\\/]/i.test(id)) {
-                            return 'moment';
-                        } else if (/[\\/]node_modules[\\/](dom7|framework7.*|skeleton-elements|swiper)[\\/]/i.test(id)) {
-                            return 'vendor-mobile';
-                        } else if (/[\\/]node_modules[\\/](vuetify|vue-router|vue3-perfect-scrollbar|perfect-scrollbar|vuedraggable|sortablejs|@mdi.*)[\\/]/i.test(id)) {
-                            return 'vendor-desktop';
-                        } else if (/[\\/]node_modules[\\/](echarts|zrender|tslib|resize-detector|vue-echarts)[\\/]/i.test(id)) {
-                            return 'vendor-desktop';
-                        } else if (/plugin-vuetify:/i.test(id)) {
-                            return 'vendor-desktop';
-                        } else if (/[\\/]node_modules[\\/]/i.test(id)) {
-                            return 'vendor-common';
-                        } else if (/[\\/]src[\\/](core|consts|models|stores)[\\/]/i.test(id)) {
-                            return 'common';
-                        } else if (/[\\/]src[\\/]lib[\\/](map[\\/]|ui[\\/]common|[a-zA-Z0-9-_]+\.(js|ts))/i.test(id)) {
-                            return 'common';
-                        } else if (/[\\/]src[\\/]components[\\/](base|common)[\\/]/i.test(id)) {
-                            return 'common';
-                        } else if (/[\\/]src[\\/]views[\\/]base[\\/]/i.test(id)) {
-                            return 'common';
-                        } else if (/[\\/]src[\\/]locales[\\/]helpers\.(js|ts)/i.test(id)) {
-                            return 'common';
-                        } else if (/[\\/]src[\\/]locales[\\/]/i.test(id)) {
-                            return 'locales';
-                        } else {
-                            return null;
-                        }
+                    codeSplitting: {
+                        includeDependenciesRecursively: false,
+                        groups: [
+                            {
+                                name:  'leaflet',
+                                test: /[\\/]node_modules[\\/]leaflet[\\/]/i
+                            },
+                            {
+                                name:  'moment',
+                                test: /[\\/]node_modules[\\/](moment|moment-timezone)[\\/]/i
+                            },
+                            {
+                                name:  'echarts',
+                                test: /[\\/]node_modules[\\/](echarts|zrender|tslib|resize-detector)[\\/]/i
+                            },
+                            {
+                                name:  'vendor-mobile',
+                                test: /[\\/]node_modules[\\/](dom7|framework7.*|skeleton-elements|swiper)[\\/]/i
+                            },
+                            {
+                                name:  'vendor-desktop',
+                                test: id => {
+                                    if (/[\\/]node_modules[\\/](vuetify|vue-router|vue3-perfect-scrollbar|perfect-scrollbar|vuedraggable|sortablejs|@mdi.*)[\\/]/i.test(id)) {
+                                        return true;
+                                    } else if (/[\\/]node_modules[\\/]vue-echarts[\\/]/i.test(id)) {
+                                        return true;
+                                    } else if (/plugin-vuetify:/i.test(id)) {
+                                        return true;
+                                    } else {
+                                        return false;
+                                    }
+                                }
+                            },
+                            {
+                                name:  'vendor-common',
+                                test: /[\\/]node_modules[\\/]/i
+                            },
+                            {
+                                name:  'common',
+                                test: id => {
+                                    if (/[\\/]src[\\/](core|consts|models|stores)[\\/]/i.test(id)) {
+                                        return true;
+                                    } else if (/[\\/]src[\\/]lib[\\/](map[\\/]|ui[\\/]common|calendar[\\/]|[a-zA-Z0-9-_]+\.(js|ts))/i.test(id)) {
+                                        return true;
+                                    } else if (/[\\/]src[\\/]components[\\/](base|common)[\\/]/i.test(id)) {
+                                        return true;
+                                    } else if (/[\\/]src[\\/]views[\\/]base[\\/]/i.test(id)) {
+                                        return true;
+                                    } else if (/[\\/]src[\\/]locales[\\/]helpers\.(js|ts)/i.test(id)) {
+                                        return true;
+                                    } else {
+                                        return false;
+                                    }
+                                }
+                            },
+                            {
+                                name:  'locales',
+                                test: /[\\/]src[\\/]locales[\\/]/i
+                            }
+                        ]
                     }
                 },
                 treeshake: false

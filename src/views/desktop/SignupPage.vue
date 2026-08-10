@@ -23,7 +23,7 @@
                 <v-card variant="flat" class="mt-12 mt-sm-0 pt-sm-12 pt-md-0">
                     <steps-bar min-width="700" :steps="allSteps" :current-step="currentStep" @step:change="switchToTab" />
 
-                    <v-window class="mt-5 disable-tab-transition" style="max-width: 700px" v-model="currentStep">
+                    <v-window class="mt-5 mt-md-6 disable-tab-transition" style="max-width: 700px" v-model="currentStep">
                         <v-form>
                             <v-window-item value="basicSetting">
                                 <h4 class="text-h4 mb-1">{{ tt('Basic Information') }}</h4>
@@ -36,6 +36,10 @@
                                         <v-text-field
                                             type="text"
                                             autocomplete="username"
+                                            autocapitalize="none"
+                                            autocorrect="off"
+                                            spellcheck="false"
+                                            inputmode="email"
                                             :disabled="submitting || navigateToHomePage"
                                             :label="tt('Username')"
                                             :placeholder="tt('Your username')"

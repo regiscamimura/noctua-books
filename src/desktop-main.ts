@@ -52,11 +52,25 @@ import 'vuetify/styles';
 
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { LineChart, BarChart, PieChart, ScatterChart, CandlestickChart, RadarChart, SankeyChart } from 'echarts/charts';
+import {
+    LineChart,
+    BarChart,
+    PieChart,
+    ScatterChart,
+    BoxplotChart,
+    CandlestickChart,
+    RadarChart,
+    TreemapChart,
+    SunburstChart,
+    HeatmapChart,
+    SankeyChart
+} from 'echarts/charts';
 import {
     GridComponent,
+    CalendarComponent,
     TooltipComponent,
     LegendComponent,
+    VisualMapComponent
 } from 'echarts/components';
 import VChart from 'vue-echarts';
 
@@ -80,7 +94,10 @@ import DateTimePicker from '@/components/common/DateTimePicker.vue';
 import MonthPicker from '@/components/common/MonthPicker.vue';
 import TransactionCalendar from '@/components/common/TransactionCalendar.vue';
 
+import OneColumnDialogLayout from '@/components/desktop/OneColumnDialogLayout.vue';
+import TwoColumnDialogLayout from '@/components/desktop/TwoColumnDialogLayout.vue';
 import ItemIcon from '@/components/desktop/ItemIcon.vue';
+import ToggleButton from '@/components/desktop/ToggleButton.vue';
 import BtnVerticalGroup from '@/components/desktop/BtnVerticalGroup.vue';
 import NumberInput from '@/components/desktop/NumberInput.vue';
 import AmountInput from '@/components/desktop/AmountInput.vue';
@@ -103,6 +120,9 @@ import PieChartComponent from '@/components/desktop/PieChart.vue';
 import RadarChartComponent from '@/components/desktop/RadarChart.vue';
 import AxisChart from '@/components/desktop/AxisChart.vue';
 import TrendsChart from '@/components/desktop/TrendsChart.vue';
+import HierarchyChart from '@/components/desktop/HierarchyChart.vue';
+import HeatMapChart from '@/components/desktop/HeatMapChart.vue';
+import CalendarHeatMapChart from '@/components/desktop/CalendarHeatMapChart.vue';
 import RenameDialog from '@/components/desktop/RenameDialog.vue';
 import DateRangeSelectionDialog from '@/components/desktop/DateRangeSelectionDialog.vue';
 import MonthSelectionDialog from '@/components/desktop/MonthSelectionDialog.vue';
@@ -503,12 +523,18 @@ echarts.use([
     BarChart,
     PieChart,
     ScatterChart,
+    BoxplotChart,
     CandlestickChart,
     RadarChart,
+    TreemapChart,
+    SunburstChart,
+    HeatmapChart,
     SankeyChart,
     GridComponent,
+    CalendarComponent,
     TooltipComponent,
-    LegendComponent
+    LegendComponent,
+    VisualMapComponent
 ]);
 
 app.use(pinia);
@@ -527,7 +553,10 @@ app.component('DateTimePicker', DateTimePicker);
 app.component('MonthPicker', MonthPicker);
 app.component('TransactionCalendar', TransactionCalendar);
 
+app.component('OneColumnDialogLayout', OneColumnDialogLayout);
+app.component('TwoColumnDialogLayout', TwoColumnDialogLayout);
 app.component('ItemIcon', ItemIcon);
+app.component('ToggleButton', ToggleButton);
 app.component('BtnVerticalGroup', BtnVerticalGroup);
 app.component('NumberInput', NumberInput);
 app.component('AmountInput', AmountInput);
@@ -550,6 +579,9 @@ app.component('PieChart', PieChartComponent);
 app.component('RadarChart', RadarChartComponent);
 app.component('AxisChart', AxisChart);
 app.component('TrendsChart', TrendsChart);
+app.component('HierarchyChart', HierarchyChart);
+app.component('HeatMapChart', HeatMapChart);
+app.component('CalendarHeatMapChart', CalendarHeatMapChart);
 app.component('RenameDialog', RenameDialog);
 app.component('DateRangeSelectionDialog', DateRangeSelectionDialog);
 app.component('MonthSelectionDialog', MonthSelectionDialog);

@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -69,14 +70,29 @@ const (
 )
 
 const (
-	OpenAILLMProvider              string = "openai"
-	OpenAICompatibleLLMProvider    string = "openai_compatible"
-	AnthropicLLMProvider           string = "anthropic"
-	AnthropicCompatibleLLMProvider string = "anthropic_compatible"
-	OpenRouterLLMProvider          string = "openrouter"
-	OllamaLLMProvider              string = "ollama"
-	LMStudioLLMProvider            string = "lm_studio"
-	GoogleAILLMProvider            string = "google_ai"
+	OpenAILLMProvider                    string = "openai"
+	OpenAICompatibleLLMProvider          string = "openai_compatible"
+	OpenAIResponsesCompatibleLLMProvider string = "openai_responses_compatible"
+	AnthropicLLMProvider                 string = "anthropic"
+	AnthropicCompatibleLLMProvider       string = "anthropic_compatible"
+	OpenRouterLLMProvider                string = "openrouter"
+	OllamaLLMProvider                    string = "ollama"
+	LMStudioLLMProvider                  string = "lm_studio"
+	GoogleAILLMProvider                  string = "google_ai"
+)
+
+// LLMThinkingLevel represents the thinking level of a large language model
+type LLMThinkingLevel string
+
+// LLM thinking levels
+const (
+	LLMThinkingDefault  LLMThinkingLevel = ""
+	LLMThinkingDisabled LLMThinkingLevel = "off"
+	LLMThinkingEnabled  LLMThinkingLevel = "on"
+	LLMThinkingLow      LLMThinkingLevel = "low"
+	LLMThinkingMedium   LLMThinkingLevel = "medium"
+	LLMThinkingHigh     LLMThinkingLevel = "high"
+	LLMThinkingXHigh    LLMThinkingLevel = "xhigh"
 )
 
 // Uuid generator types
@@ -128,23 +144,24 @@ const (
 
 // Exchange rates data source types
 const (
-	ReserveBankOfAustraliaDataSource  string = "reserve_bank_of_australia"
-	BankOfCanadaDataSource            string = "bank_of_canada"
-	CzechNationalBankDataSource       string = "czech_national_bank"
-	DanmarksNationalbankDataSource    string = "danmarks_national_bank"
-	EuroCentralBankDataSource         string = "euro_central_bank"
-	NationalBankOfGeorgiaDataSource   string = "national_bank_of_georgia"
-	CentralBankOfHungaryDataSource    string = "central_bank_of_hungary"
-	BankOfIsraelDataSource            string = "bank_of_israel"
-	CentralBankOfMyanmarDataSource    string = "central_bank_of_myanmar"
-	NorgesBankDataSource              string = "norges_bank"
-	NationalBankOfPolandDataSource    string = "national_bank_of_poland"
-	NationalBankOfRomaniaDataSource   string = "national_bank_of_romania"
-	BankOfRussiaDataSource            string = "bank_of_russia"
-	SwissNationalBankDataSource       string = "swiss_national_bank"
-	NationalBankOfUkraineDataSource   string = "national_bank_of_ukraine"
-	CentralBankOfUzbekistanDataSource string = "central_bank_of_uzbekistan"
-	UserCustomExchangeRatesDataSource string = "user_custom"
+	CentralBankOfArgentinaDataSource   string = "central_bank_of_argentina"
+	BankOfCanadaDataSource             string = "bank_of_canada"
+	CzechNationalBankDataSource        string = "czech_national_bank"
+	DanmarksNationalbankDataSource     string = "danmarks_national_bank"
+	EuroCentralBankDataSource          string = "euro_central_bank"
+	NationalBankOfGeorgiaDataSource    string = "national_bank_of_georgia"
+	CentralBankOfHungaryDataSource     string = "central_bank_of_hungary"
+	BankOfIsraelDataSource             string = "bank_of_israel"
+	NationalBankOfKazakhstanDataSource string = "national_bank_of_kazakhstan"
+	CentralBankOfMyanmarDataSource     string = "central_bank_of_myanmar"
+	NorgesBankDataSource               string = "norges_bank"
+	NationalBankOfPolandDataSource     string = "national_bank_of_poland"
+	NationalBankOfRomaniaDataSource    string = "national_bank_of_romania"
+	BankOfRussiaDataSource             string = "bank_of_russia"
+	SwissNationalBankDataSource        string = "swiss_national_bank"
+	NationalBankOfUkraineDataSource    string = "national_bank_of_ukraine"
+	CentralBankOfUzbekistanDataSource  string = "central_bank_of_uzbekistan"
+	UserCustomExchangeRatesDataSource  string = "user_custom"
 )
 
 const (
@@ -166,12 +183,14 @@ const (
 
 	defaultAIRecognitionPictureMaxSize                 uint32 = 10485760 // 10MB
 	defaultAnthropicLargeLanguageModelAPIMaximumTokens uint32 = 1024
+	defaultAnthropicLargeLanguageModelThinkingBudget   uint32 = 1024
 	defaultLargeLanguageModelAPIRequestTimeout         uint32 = 60000 // 60 seconds
 
 	defaultInMemoryDuplicateCheckerCleanupInterval uint32 = 60  // 1 minutes
 	defaultDuplicateSubmissionsInterval            uint32 = 300 // 5 minutes
 
 	defaultSecretKey                     string = "ezbookkeeping"
+	defaultTrustedProxyIPs               string = "10.0.0.0/8,169.254.0.0/16,127.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 	defaultTokenExpiredTime              uint32 = 2592000 // 30 days
 	defaultTokenMinRefreshInterval       uint32 = 86400   // 1 day
 	defaultTemporaryTokenExpiredTime     uint32 = 300     // 5 minutes
@@ -242,32 +261,35 @@ type WebDAVConfig struct {
 
 // LLMConfig represents the Large Language Model setting config
 type LLMConfig struct {
-	LLMProvider                         string
-	OpenAIAPIKey                        string
-	OpenAIModelID                       string
-	OpenAICompatibleBaseURL             string
-	OpenAICompatibleAPIKey              string
-	OpenAICompatibleModelID             string
-	AnthropicAPIKey                     string
-	AnthropicModelID                    string
-	AnthropicMaxTokens                  uint32
-	AnthropicCompatibleBaseURL          string
-	AnthropicCompatibleAPIVersion       string
-	AnthropicCompatibleAPIKey           string
-	AnthropicCompatibleModelID          string
-	AnthropicCompatibleMaxTokens        uint32
-	OpenRouterAPIKey                    string
-	OpenRouterModelID                   string
-	OllamaServerURL                     string
-	OllamaModelID                       string
-	LMStudioServerURL                   string
-	LMStudioToken                       string
-	LMStudioModelID                     string
-	GoogleAIAPIKey                      string
-	GoogleAIModelID                     string
-	LargeLanguageModelAPIRequestTimeout uint32
-	LargeLanguageModelAPIProxy          string
-	LargeLanguageModelAPISkipTLSVerify  bool
+	LLMProvider                             string
+	EnableThinking                          LLMThinkingLevel
+	OpenAIAPIKey                            string
+	OpenAIModelID                           string
+	OpenAICompatibleBaseURL                 string
+	OpenAICompatibleAPIKey                  string
+	OpenAICompatibleModelID                 string
+	AnthropicAPIKey                         string
+	AnthropicModelID                        string
+	AnthropicMaxTokens                      uint32
+	AnthropicThinkingBudgetTokens           uint32
+	AnthropicCompatibleBaseURL              string
+	AnthropicCompatibleAPIVersion           string
+	AnthropicCompatibleAPIKey               string
+	AnthropicCompatibleModelID              string
+	AnthropicCompatibleMaxTokens            uint32
+	AnthropicCompatibleThinkingBudgetTokens uint32
+	OpenRouterAPIKey                        string
+	OpenRouterModelID                       string
+	OllamaServerURL                         string
+	OllamaModelID                           string
+	LMStudioServerURL                       string
+	LMStudioToken                           string
+	LMStudioModelID                         string
+	GoogleAIAPIKey                          string
+	GoogleAIModelID                         string
+	LargeLanguageModelAPIRequestTimeout     uint32
+	LargeLanguageModelAPIProxy              string
+	LargeLanguageModelAPISkipTLSVerify      bool
 }
 
 // MultiLanguageContentConfig represents a multi-language content setting config
@@ -336,8 +358,12 @@ type Config struct {
 	WebDAVConfig        *WebDAVConfig
 
 	// Large Language Model
+	TransactionFromAITextRecognition  bool
 	TransactionFromAIImageRecognition bool
 	MaxAIRecognitionPictureFileSize   uint32
+
+	// Large Language Model for Transaction Text Recognition
+	TextRecognitionLLMConfig *LLMConfig
 
 	// Large Language Model for Receipt Image Recognition
 	ReceiptImageRecognitionLLMConfig *LLMConfig
@@ -361,6 +387,8 @@ type Config struct {
 	// Secret
 	SecretKeyNoSet                        bool
 	SecretKey                             string
+	TrustedProxyIPs                       []*net.IPNet
+	TrustedProxyTextualIPs                []string
 	TokenExpiredTime                      uint32
 	TokenExpiredTimeDuration              time.Duration
 	TokenMinRefreshInterval               uint32
@@ -371,6 +399,7 @@ type Config struct {
 	PasswordResetTokenExpiredTime         uint32
 	PasswordResetTokenExpiredTimeDuration time.Duration
 	EnableAPIToken                        bool
+	APITokenAllowedRemoteIPs              []*core.IPPattern
 	MaxFailuresPerIpPerMinute             uint32
 	MaxFailuresPerUserPerMinute           uint32
 
@@ -509,6 +538,12 @@ func LoadConfiguration(configFilePath string) (*Config, error) {
 	}
 
 	err = loadLLMGlobalConfiguration(config, cfgFile, "llm")
+
+	if err != nil {
+		return nil, err
+	}
+
+	config.TextRecognitionLLMConfig, err = loadLLMConfiguration(cfgFile, "llm_text_recognition")
 
 	if err != nil {
 		return nil, err
@@ -668,29 +703,13 @@ func loadServerConfiguration(config *Config, configFile *ini.File, sectionName s
 }
 
 func loadMCPServerConfiguration(config *Config, configFile *ini.File, sectionName string) error {
+	var err error
+
 	config.EnableMCPServer = getConfigItemBoolValue(configFile, sectionName, "enable_mcp", false)
-	mcpAllowedRemoteIps := getConfigItemStringValue(configFile, sectionName, "mcp_allowed_remote_ips", "")
+	config.MCPAllowedRemoteIPs, err = getIPPatterns(configFile, sectionName, "mcp_allowed_remote_ips", "")
 
-	if mcpAllowedRemoteIps != "" {
-		remoteIPs := strings.Split(mcpAllowedRemoteIps, ",")
-		config.MCPAllowedRemoteIPs = make([]*core.IPPattern, 0, len(remoteIPs))
-
-		for i := 0; i < len(remoteIPs); i++ {
-			ip := strings.TrimSpace(remoteIPs[i])
-			pattern, err := core.ParseIPPattern(ip)
-
-			if err != nil {
-				return err
-			}
-
-			if pattern == nil {
-				continue
-			}
-
-			config.MCPAllowedRemoteIPs = append(config.MCPAllowedRemoteIPs, pattern)
-		}
-	} else {
-		config.MCPAllowedRemoteIPs = nil
+	if err != nil {
+		return err
 	}
 
 	return nil
@@ -859,6 +878,7 @@ func loadStorageConfiguration(config *Config, configFile *ini.File, sectionName 
 }
 
 func loadLLMGlobalConfiguration(config *Config, configFile *ini.File, sectionName string) error {
+	config.TransactionFromAITextRecognition = getConfigItemBoolValue(configFile, sectionName, "transaction_from_ai_text_recognition", false)
 	config.TransactionFromAIImageRecognition = getConfigItemBoolValue(configFile, sectionName, "transaction_from_ai_image_recognition", false)
 	config.MaxAIRecognitionPictureFileSize = getConfigItemUint32Value(configFile, sectionName, "max_ai_recognition_picture_size", defaultAIRecognitionPictureMaxSize)
 
@@ -875,6 +895,8 @@ func loadLLMConfiguration(configFile *ini.File, sectionName string) (*LLMConfig,
 		llmConfig.LLMProvider = OpenAILLMProvider
 	} else if llmProvider == OpenAICompatibleLLMProvider {
 		llmConfig.LLMProvider = OpenAICompatibleLLMProvider
+	} else if llmProvider == OpenAIResponsesCompatibleLLMProvider {
+		llmConfig.LLMProvider = OpenAIResponsesCompatibleLLMProvider
 	} else if llmProvider == AnthropicLLMProvider {
 		llmConfig.LLMProvider = AnthropicLLMProvider
 	} else if llmProvider == AnthropicCompatibleLLMProvider {
@@ -891,6 +913,26 @@ func loadLLMConfiguration(configFile *ini.File, sectionName string) (*LLMConfig,
 		return nil, errs.ErrInvalidLLMProvider
 	}
 
+	thinkingLevel := getConfigItemStringValue(configFile, sectionName, "enable_thinking")
+
+	if thinkingLevel == string(LLMThinkingDefault) {
+		llmConfig.EnableThinking = LLMThinkingDefault
+	} else if thinkingLevel == string(LLMThinkingDisabled) {
+		llmConfig.EnableThinking = LLMThinkingDisabled
+	} else if thinkingLevel == string(LLMThinkingEnabled) {
+		llmConfig.EnableThinking = LLMThinkingEnabled
+	} else if thinkingLevel == string(LLMThinkingLow) {
+		llmConfig.EnableThinking = LLMThinkingLow
+	} else if thinkingLevel == string(LLMThinkingMedium) {
+		llmConfig.EnableThinking = LLMThinkingMedium
+	} else if thinkingLevel == string(LLMThinkingHigh) {
+		llmConfig.EnableThinking = LLMThinkingHigh
+	} else if thinkingLevel == string(LLMThinkingXHigh) {
+		llmConfig.EnableThinking = LLMThinkingXHigh
+	} else {
+		return nil, errs.ErrInvalidLLMThinkingLevel
+	}
+
 	llmConfig.OpenAIAPIKey = getConfigItemStringValue(configFile, sectionName, "openai_api_key")
 	llmConfig.OpenAIModelID = getConfigItemStringValue(configFile, sectionName, "openai_model_id")
 
@@ -901,12 +943,14 @@ func loadLLMConfiguration(configFile *ini.File, sectionName string) (*LLMConfig,
 	llmConfig.AnthropicAPIKey = getConfigItemStringValue(configFile, sectionName, "anthropic_api_key")
 	llmConfig.AnthropicModelID = getConfigItemStringValue(configFile, sectionName, "anthropic_model_id")
 	llmConfig.AnthropicMaxTokens = getConfigItemUint32Value(configFile, sectionName, "anthropic_max_tokens", defaultAnthropicLargeLanguageModelAPIMaximumTokens)
+	llmConfig.AnthropicThinkingBudgetTokens = getConfigItemUint32Value(configFile, sectionName, "anthropic_thinking_budget_tokens", defaultAnthropicLargeLanguageModelThinkingBudget)
 
 	llmConfig.AnthropicCompatibleBaseURL = getConfigItemStringValue(configFile, sectionName, "anthropic_compatible_base_url")
 	llmConfig.AnthropicCompatibleAPIVersion = getConfigItemStringValue(configFile, sectionName, "anthropic_compatible_api_version")
 	llmConfig.AnthropicCompatibleAPIKey = getConfigItemStringValue(configFile, sectionName, "anthropic_compatible_api_key")
 	llmConfig.AnthropicCompatibleModelID = getConfigItemStringValue(configFile, sectionName, "anthropic_compatible_model_id")
 	llmConfig.AnthropicCompatibleMaxTokens = getConfigItemUint32Value(configFile, sectionName, "anthropic_compatible_max_tokens", defaultAnthropicLargeLanguageModelAPIMaximumTokens)
+	llmConfig.AnthropicCompatibleThinkingBudgetTokens = getConfigItemUint32Value(configFile, sectionName, "anthropic_compatible_thinking_budget_tokens", defaultAnthropicLargeLanguageModelThinkingBudget)
 
 	llmConfig.OpenRouterAPIKey = getConfigItemStringValue(configFile, sectionName, "openrouter_api_key")
 	llmConfig.OpenRouterModelID = getConfigItemStringValue(configFile, sectionName, "openrouter_model_id")
@@ -977,8 +1021,15 @@ func loadCronConfiguration(config *Config, configFile *ini.File, sectionName str
 }
 
 func loadSecurityConfiguration(config *Config, configFile *ini.File, sectionName string) error {
+	var err error
+
 	config.SecretKeyNoSet = !getConfigItemIsSet(configFile, sectionName, "secret_key")
 	config.SecretKey = getConfigItemStringValue(configFile, sectionName, "secret_key", defaultSecretKey)
+	config.TrustedProxyIPs, config.TrustedProxyTextualIPs, err = getCIDRList(configFile, sectionName, "trusted_proxy_ips", defaultTrustedProxyIPs)
+
+	if err != nil {
+		return err
+	}
 
 	config.TokenExpiredTime = getConfigItemUint32Value(configFile, sectionName, "token_expired_time", defaultTokenExpiredTime)
 
@@ -1019,6 +1070,11 @@ func loadSecurityConfiguration(config *Config, configFile *ini.File, sectionName
 	config.PasswordResetTokenExpiredTimeDuration = time.Duration(config.PasswordResetTokenExpiredTime) * time.Second
 
 	config.EnableAPIToken = getConfigItemBoolValue(configFile, sectionName, "enable_api_token", false)
+	config.APITokenAllowedRemoteIPs, err = getIPPatterns(configFile, sectionName, "api_token_allowed_remote_ips", "")
+
+	if err != nil {
+		return err
+	}
 
 	config.MaxFailuresPerIpPerMinute = getConfigItemUint32Value(configFile, sectionName, "max_failures_per_ip_per_minute", defaultMaxFailuresPerIpPerMinute)
 	config.MaxFailuresPerUserPerMinute = getConfigItemUint32Value(configFile, sectionName, "max_failures_per_user_per_minute", defaultMaxFailuresPerUserPerMinute)
@@ -1198,7 +1254,7 @@ func loadMapConfiguration(config *Config, configFile *ini.File, sectionName stri
 func loadExchangeRatesConfiguration(config *Config, configFile *ini.File, sectionName string) error {
 	dataSource := getConfigItemStringValue(configFile, sectionName, "data_source")
 
-	if dataSource == ReserveBankOfAustraliaDataSource ||
+	if dataSource == CentralBankOfArgentinaDataSource ||
 		dataSource == BankOfCanadaDataSource ||
 		dataSource == CzechNationalBankDataSource ||
 		dataSource == DanmarksNationalbankDataSource ||
@@ -1206,6 +1262,7 @@ func loadExchangeRatesConfiguration(config *Config, configFile *ini.File, sectio
 		dataSource == NationalBankOfGeorgiaDataSource ||
 		dataSource == CentralBankOfHungaryDataSource ||
 		dataSource == BankOfIsraelDataSource ||
+		dataSource == NationalBankOfKazakhstanDataSource ||
 		dataSource == CentralBankOfMyanmarDataSource ||
 		dataSource == NorgesBankDataSource ||
 		dataSource == NationalBankOfPolandDataSource ||
@@ -1260,6 +1317,65 @@ func getFinalPath(workingPath, p string) (string, error) {
 	}
 
 	return p, err
+}
+
+func getIPPatterns(configFile *ini.File, sectionName string, itemName string, defaultValue string) ([]*core.IPPattern, error) {
+	configValue := getConfigItemStringValue(configFile, sectionName, itemName, defaultValue)
+
+	if configValue == "" {
+		return nil, nil
+	}
+
+	remoteIPs := strings.Split(configValue, ",")
+	ipPatterns := make([]*core.IPPattern, 0, len(remoteIPs))
+
+	for i := 0; i < len(remoteIPs); i++ {
+		ip := strings.TrimSpace(remoteIPs[i])
+		pattern, err := core.ParseIPPattern(ip)
+
+		if err != nil {
+			return nil, err
+		}
+
+		if pattern == nil {
+			continue
+		}
+
+		ipPatterns = append(ipPatterns, pattern)
+	}
+
+	return ipPatterns, nil
+}
+
+func getCIDRList(configFile *ini.File, sectionName string, itemName string, defaultValue string) ([]*net.IPNet, []string, error) {
+	configValue := getConfigItemStringValue(configFile, sectionName, itemName, defaultValue)
+
+	if configValue == "" {
+		return nil, nil, nil
+	}
+
+	cidrs := strings.Split(configValue, ",")
+	parsedCIDRs := make([]*net.IPNet, 0, len(cidrs))
+	textualCIDRs := make([]string, 0, len(cidrs))
+
+	for i := 0; i < len(cidrs); i++ {
+		cidr := strings.TrimSpace(cidrs[i])
+
+		if cidr == "" {
+			continue
+		}
+
+		_, parsedCIDR, err := net.ParseCIDR(cidr)
+
+		if err != nil {
+			return nil, nil, err
+		}
+
+		parsedCIDRs = append(parsedCIDRs, parsedCIDR)
+		textualCIDRs = append(textualCIDRs, parsedCIDR.String())
+	}
+
+	return parsedCIDRs, textualCIDRs, nil
 }
 
 func getMultiLanguageContentConfig(configFile *ini.File, sectionName string, enableKey string, contentKey string) MultiLanguageContentConfig {

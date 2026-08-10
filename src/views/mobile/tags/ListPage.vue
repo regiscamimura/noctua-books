@@ -34,7 +34,7 @@
             </f7-list>
         </f7-popover>
 
-        <f7-list strong inset dividers class="tag-item-list margin-top skeleton-text" v-if="loading">
+        <f7-list strong inset dividers class="tag-item-list margin-top-half skeleton-text" v-if="loading">
             <f7-list-item :key="itemIdx" v-for="itemIdx in [ 1, 2, 3 ]">
                 <template #media>
                     <f7-icon class="transaction-tag-icon" f7="number"></f7-icon>
@@ -47,11 +47,11 @@
             </f7-list-item>
         </f7-list>
 
-        <f7-list strong inset dividers class="tag-item-list margin-top" v-if="!loading && noAvailableTag && !newTag">
+        <f7-list strong inset dividers class="tag-item-list margin-top-half" v-if="!loading && noAvailableTag && !newTag">
             <f7-list-item :title="tt('No available tag')"></f7-list-item>
         </f7-list>
 
-        <f7-list strong inset dividers sortable class="tag-item-list margin-top"
+        <f7-list strong inset dividers sortable class="tag-item-list margin-top-half"
                  :sortable-enabled="sortable" @sortable:sort="onSort"
                  v-if="!loading">
             <f7-list-item swipeout
@@ -118,7 +118,7 @@
                 </f7-swipeout-actions>
             </f7-list-item>
 
-            <f7-list-item class="editing-list-item" v-if="newTag">
+            <f7-list-item ref="newTagItem" class="editing-list-item" v-if="newTag">
                 <template #media>
                     <f7-icon class="transaction-tag-icon" f7="number"></f7-icon>
                 </template>
@@ -195,7 +195,9 @@
                 <f7-actions-button @click="changeTagGroupDisplayOrder">{{ tt('Change Group Display Order') }}</f7-actions-button>
             </f7-actions-group>
             <f7-actions-group>
-                <f7-actions-button @click="setSortable()">{{ tt('Sort') }}</f7-actions-button>
+                <f7-actions-button :class="{ 'disabled': !tags || tags.length < 2 }" @click="setSortable()">{{ tt('Sort') }}</f7-actions-button>
+                <f7-actions-button :class="{ 'disabled': !tags || tags.length < 2 }" @click="sortByName(false)">{{ tt('Sort by Name (A to Z)') }}</f7-actions-button>
+                <f7-actions-button :class="{ 'disabled': !tags || tags.length < 2 }" @click="sortByName(true)">{{ tt('Sort by Name (Z to A)') }}</f7-actions-button>
                 <f7-actions-button v-if="!showHidden" @click="showHidden = true">{{ tt('Show Hidden Transaction Tags') }}</f7-actions-button>
                 <f7-actions-button v-if="showHidden" @click="showHidden = false">{{ tt('Hide Hidden Transaction Tags') }}</f7-actions-button>
             </f7-actions-group>
@@ -217,7 +219,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, useTemplateRef, nextTick } from 'vue';
 import type { Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -255,11 +257,13 @@ const {
     hasEditingTag,
     isTagModified,
     switchTagGroup,
-    add,
+    createNewTag,
     edit
 } = useTagListPageBase();
 
 const transactionTagsStore = useTransactionTagsStore();
+
+const newTagItem = useTemplateRef<{ $el: HTMLElement }>('newTagItem');
 
 const loadingError = ref<unknown | null>(null);
 const sortable = ref<boolean>(false);
@@ -330,6 +334,18 @@ function reload(done?: () => void): void {
 
         if (!error.processed) {
             showToast(error.message || error);
+        }
+    });
+}
+
+function add(): void {
+    createNewTag();
+
+    nextTick(() => {
+        const el = newTagItem.value?.$el as HTMLElement | undefined;
+
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
     });
 }
@@ -460,6 +476,17 @@ function remove(tag: TransactionTag | null, confirm: boolean): void {
             showToast(error.message || error);
         }
     });
+}
+
+function sortByName(desc: boolean): void {
+    showHidden.value = true;
+    sortable.value = true;
+
+    const changed = transactionTagsStore.sortTagDisplayOrderByTagName(activeTagGroupId.value, desc);
+
+    if (changed) {
+        displayOrderModified.value = true;
+    }
 }
 
 function setSortable(): void {
