@@ -281,7 +281,12 @@
                                                                         {{ tt('Delete') }}
                                                                     </v-btn>
                                                                     <v-spacer/>
-                                                                    <span class="account-balance ms-2">{{ accountBalance(element, activeSubAccount[element.id]) }}</span>
+                                                                    <!-- EXTENSÃO DO FORK (Noctua Books): valor de mercado -->
+                                                                    <div class="d-flex flex-column align-end ms-2" v-if="accountValuation(element.id)">
+                                                                        <span class="account-balance">{{ valuationMarketValue(element) }}</span>
+                                                                        <small :class="accountValuation(element.id)!.unrealizedGain >= 0 ? 'text-income' : 'text-expense'">{{ valuationGain(element) }}</small>
+                                                                    </div>
+                                                                    <span class="account-balance ms-2" v-else>{{ accountBalance(element, activeSubAccount[element.id]) }}</span>
                                                                 </div>
                                                             </v-card-text>
                                                         </v-card>
@@ -328,6 +333,10 @@ import ClearAllTransactionsDialog from '@/views/desktop/accounts/list/dialogs/Cl
 import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountFilterSettingsDialog.vue';
 
 import { ref, computed, useTemplateRef, watch } from 'vue';
+
+// EXTENSÃO DO FORK (Noctua Books)
+import { getAccountValuationSummary, type AccountValuationSummary } from '@/lib/valuations.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import { useDisplay } from 'vuetify';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -378,7 +387,8 @@ type ClearAllTransactionsDialogType = InstanceType<typeof ClearAllTransactionsDi
 
 const display = useDisplay();
 
-const { tt, getAllDateRanges, getCurrencyName, joinMultiText } = useI18n();
+// formatAmountToLocalizedNumeralsWithCurrency: EXTENSÃO DO FORK (Noctua Books)
+const { tt, getAllDateRanges, getCurrencyName, joinMultiText, formatAmountToLocalizedNumeralsWithCurrency } = useI18n();
 
 const {
     loading,
@@ -403,6 +413,48 @@ const {
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 const accountsStore = useAccountsStore();
+
+// EXTENSÃO DO FORK (Noctua Books): valor de mercado das contas de investimento.
+// O saldo do app é a soma dos lançamentos (o custo); a avaliação diz quanto a
+// posição vale hoje. A diferença é ganho não realizado, e por isso não é
+// lançamento nenhum — não entra em receita nem despesa.
+const valuationsByAccountId = ref<Record<string, AccountValuationSummary>>({});
+
+function loadValuations(): void {
+    getAccountValuationSummary().then(response => {
+        const map: Record<string, AccountValuationSummary> = {};
+
+        for (const item of response.data.result ?? []) {
+            map[item.accountId] = item;
+        }
+
+        valuationsByAccountId.value = map;
+    }).catch(() => {
+        // Uma falha aqui não pode derrubar a lista de contas: sem avaliação a
+        // tela simplesmente mostra o saldo de sempre.
+        valuationsByAccountId.value = {};
+    });
+}
+
+function accountValuation(accountId: string): AccountValuationSummary | undefined {
+    return valuationsByAccountId.value[accountId];
+}
+
+function valuationMarketValue(account: Account): string {
+    const valuation = valuationsByAccountId.value[account.id];
+    return valuation ? formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(valuation.marketValue), account.currency) : '';
+}
+
+function valuationGain(account: Account): string {
+    const valuation = valuationsByAccountId.value[account.id];
+
+    if (!valuation) {
+        return '';
+    }
+
+    const sign = valuation.unrealizedGain >= 0 ? '+' : '';
+    return sign + formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(valuation.unrealizedGain), account.currency);
+}
 
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
 const snackbar = useTemplateRef<SnackBarType>('snackbar');
@@ -453,6 +505,7 @@ const activeAccountCategoryVisibleAccountCount = computed<number>(() => {
 
 function reload(force: boolean): void {
     loading.value = true;
+    loadValuations(); // EXTENSÃO DO FORK (Noctua Books)
 
     accountsStore.loadAllAccounts({
         force: force

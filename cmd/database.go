@@ -173,5 +173,14 @@ func updateAllDatabaseTablesStructure(c *core.CliContext) error {
 
 	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] insights explorer table maintained successfully")
 
+	// EXTENSÃO DO FORK (Noctua Books)
+	err = datastore.Container.UserDataStore.SyncStructs(new(models.AccountValuation))
+
+	if err != nil {
+		return err
+	}
+
+	log.BootInfof(c, "[database.updateAllDatabaseTablesStructure] account valuation table maintained successfully")
+
 	return nil
 }

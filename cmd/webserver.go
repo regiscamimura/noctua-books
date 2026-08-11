@@ -392,6 +392,12 @@ func startWebServer(c *core.CliContext) error {
 			apiV1Route.POST("/accounts/delete.json", bindApi(api.Accounts.AccountDeleteHandler, config))
 			apiV1Route.POST("/accounts/sub_account/delete.json", bindApi(api.Accounts.SubAccountDeleteHandler, config))
 
+			// EXTENSÃO DO FORK (Noctua Books): valor de mercado das contas de investimento
+			apiV1Route.GET("/accounts/valuations/list.json", bindApi(api.AccountValuations.ValuationListHandler, config))
+			apiV1Route.GET("/accounts/valuations/summary.json", bindApi(api.AccountValuations.ValuationSummaryHandler, config))
+			apiV1Route.POST("/accounts/valuations/add.json", bindApi(api.AccountValuations.ValuationCreateHandler, config))
+			apiV1Route.POST("/accounts/valuations/delete.json", bindApi(api.AccountValuations.ValuationDeleteHandler, config))
+
 			// Transactions
 			apiV1Route.GET("/transactions/count.json", bindApi(api.Transactions.TransactionCountHandler, config))
 			apiV1Route.GET("/transactions/list.json", bindApi(api.Transactions.TransactionListHandler, config))
