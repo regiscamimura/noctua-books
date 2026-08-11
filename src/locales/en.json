@@ -2754,5 +2754,16 @@
     "An error occurred": "An error occurred",
     "Parameter Invalid": "Parameter Invalid",
     "Numeric Overflow": "Numeric Overflow",
-    "Click to close": "Click to close"
+    "Click to close": "Click to close",
+    "Upcoming Bills": "Upcoming Bills",
+    "Total to pay": "Total to pay",
+    "Total to receive": "Total to receive",
+    "Net": "Net",
+    "Due Date": "Due Date",
+    "No upcoming bills": "No upcoming bills",
+    "Next 7 days": "Next 7 days",
+    "Next 30 days": "Next 30 days",
+    "Next 60 days": "Next 60 days",
+    "Next 6 months": "Next 6 months",
+    "Next 12 months": "Next 12 months"
 }

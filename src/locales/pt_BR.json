@@ -2754,5 +2754,16 @@
     "An error occurred": "Ocorreu um erro",
     "Parameter Invalid": "Parâmetro inválido",
     "Numeric Overflow": "Estouro numérico",
-    "Click to close": "Clique para fechar"
+    "Click to close": "Clique para fechar",
+    "Upcoming Bills": "Contas a Pagar",
+    "Total to pay": "Total a pagar",
+    "Total to receive": "Total a receber",
+    "Net": "Líquido",
+    "Due Date": "Vencimento",
+    "No upcoming bills": "Nenhuma conta a vencer",
+    "Next 7 days": "Próximos 7 dias",
+    "Next 30 days": "Próximos 30 dias",
+    "Next 60 days": "Próximos 60 dias",
+    "Next 6 months": "Próximos 6 meses",
+    "Next 12 months": "Próximos 12 meses"
 }

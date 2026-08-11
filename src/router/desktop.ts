@@ -27,6 +27,8 @@ import TransactionCategoryListPage from '@/views/desktop/categories/ListPage.vue
 import TransactionTagListPage from '@/views/desktop/tags/ListPage.vue';
 
 import TransactionTemplateListPage from '@/views/desktop/templates/ListPage.vue';
+// EXTENSÃO DO FORK (Noctua Books)
+import UpcomingBillsPage from '@/views/desktop/upcoming/ListPage.vue';
 
 import UserSettingsPage from '@/views/desktop/user/UserSettingsPage.vue';
 import AppSettingsPage from '@/views/desktop/app/AppSettingsPage.vue';
@@ -182,6 +184,12 @@ const router = createRouter({
                     props: {
                         initType: TemplateType.Schedule.type
                     }
+                },
+                // EXTENSÃO DO FORK (Noctua Books)
+                {
+                    path: '/upcoming/list',
+                    component: UpcomingBillsPage,
+                    beforeEnter: checkLogin
                 },
                 {
                     path: '/exchange_rates',

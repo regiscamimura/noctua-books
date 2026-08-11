@@ -85,6 +85,13 @@
                         <span class="nav-item-title">{{ tt('Scheduled Transactions') }}</span>
                     </router-link>
                 </li>
+                <!-- EXTENSÃO DO FORK (Noctua Books) -->
+                <li class="nav-link" v-if="isUserScheduledTransactionEnabled()">
+                    <router-link to="/upcoming/list">
+                        <v-icon class="nav-item-icon" :icon="mdiCalendarClockOutline"/>
+                        <span class="nav-item-title">{{ tt('Upcoming Bills') }}</span>
+                    </router-link>
+                </li>
                 <li class="nav-section-title">
                     <div class="title-wrapper">
                         <span class="title-text">{{ tt('Miscellaneous') }}</span>
@@ -236,6 +243,7 @@ import {
     mdiTagOutline,
     mdiClipboardTextOutline,
     mdiClipboardTextClockOutline,
+    mdiCalendarClockOutline, // EXTENSÃO DO FORK (Noctua Books)
     mdiChartPieOutline,
     mdiCompassOutline,
     mdiSwapHorizontal,
